@@ -18,30 +18,39 @@
   <h1>Simulador de Drop</h1>
 </header>
 
-<main>
-
-  <section>
-    <h1>Grupo</h1>
+</main>
+  <!-- Seção 1: Grupo -->
+  <fieldset>
+    <legend>1. Grupo</legend>
     <p><button type="button" id="btnAddChar">Adicionar Personagem</button></p>
-    <table class="tabela">
+    <table>
       <thead>
         <tr><th>Em uso</th><th>Nome</th><th>PP (Prospecção)</th><th>Multiplicador final</th><th></th></tr>
       </thead>
       <tbody id="charList"></tbody>
     </table>
-  </section>
+  </fieldset>
   
-  <section>
-    <h1>Modificadores globais da luta</h1>
+  <!-- Seção 2: Modificadores -->
+  <fieldset>
+    <legend>2. Modificadores globais da luta</legend>
     <p><label><input type="checkbox" id="modShield"> Ankama Shield (+5%, 1.05x)</label></p>
+    <p><label><input type="checkbox" id="modAnomaliaAtiva"> Anomalia ativa (fixa Anomalia em 120%)</label></p>
     <p><label>Desafio (%): <input type="number" id="modDesafio" step="any"></label></p>
     <p><label>Anomalia (%): <input type="number" id="modAnomalia" min="0" max="120" step="any"></label></p>
     <p><label>Extras (%): <input type="number" id="modExtras" step="any"></label></p>
-  </section>
+    <p><label>Elixir ucrônico:
+      <select id="modElixir">
+        <option value="sem">sem elixir</option>
+        <option value="menor">elixir menor</option>
+        <option value="melhorado">elixir melhorado</option>
+        <option value="maior">elixir maior</option>
+      </select></label></p>
+  </fieldset>
   
-  <section>
-    <h1>Simulações</h1>
-
+  <!-- Seção 3: Abas -->
+  <fieldset>
+    <legend>3. Simulações</legend>
     <p>
       <button type="button" id="tabBtn-simple">Simulação Simples</button>
       <button type="button" id="tabBtn-creature">Simulação de Criatura</button>
@@ -63,6 +72,7 @@
       <p>Valor total da luta: <strong id="sTotal">0</strong> Kamas</p>
       <p>Chance do item sair na luta (pelo menos 1): <strong id="sGrupo">0</strong>%</p>
       <p>Média de lutas necessárias: <strong id="sLutas">—</strong></p>
+      <p id="sAjuste" hidden>[Taxa ajustada por Anomalia ativa / Elixir ucrônico]</p>
     </div>
   
     <!-- Aba 2 -->
@@ -130,17 +140,16 @@
         <p>Valor total da luta com a criatura: <strong id="aTotal">0</strong> Kamas</p>
       </div>
     </div>
-  </section>
+  </fieldset>
 </main>
-
 
 <script>
 (function () {
   'use strict';
-
+ 
   var STORAGE_KEY = 'simuladorDrop.v1';
   var API = 'https://api.dofusdb.fr';
-
+ 
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function $(id) { return document.getElementById(id); }
   function num(v, def) {
@@ -155,19 +164,19 @@
     if (props) for (var k in props) e[k] = props[k];
     return e;
   }
-
+ 
   /* ---------- Estado e persistência ---------- */
   function defaults() {
     return {
       chars: [{ id: uid(), active: true, name: 'Personagem 1', pp: '100' }],
-      mods: { shield: false, desafio: '60', anomalia: '60', extras: '0' },
+      mods: { shield: false, anomaliaAtiva: false, anomaliaManual: '60', desafio: '60', anomalia: '60', extras: '0', elixir: 'sem' },
       tab: 'simple',
       simple: { nome: '', taxa: '10', valor: '0', qtd: '1' },
       creature: { nome: '', items: [{ id: uid(), nome: '', taxa: '10', valor: '0' }] },
       adv: { query: '', page: 1, limit: 20, sort: 'nome', dir: 'asc', monster: null, grade: 5, prices: {}, names: {} }
     };
   }
-
+ 
   function load() {
     var d = defaults();
     try {
@@ -188,92 +197,107 @@
     } catch (e) { /* localStorage indisponível ou JSON inválido: usa padrões */ }
     return d;
   }
-
+ 
   var state = load();
-
+ 
   function save() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* ignora */ }
   }
-
+ 
   /* ---------- Matemática ---------- */
   function multPP(pp) {
     var bruto = 0.74 + 1.755 / (1 + Math.exp((250 - pp) / 85));
     return bruto < 1 ? Math.max(1, bruto) : bruto;
   }
-
+ 
   function fatorBonus() {
     var m = state.mods;
     var shield = m.shield ? 1.05 : 1.0;
     var anomalia = Math.min(120, Math.max(0, num(m.anomalia)));
     return shield * (1 + (num(m.desafio) + anomalia + num(m.extras)) / 100);
   }
-
+ 
   function multFinal(pp) { return multPP(pp) * fatorBonus(); }
-
+ 
+  var ELIXIR_TAXA = { sem: 1, menor: 5, melhorado: 10, maior: 20 };
+ 
+  function isFragmento(nome) {
+    return String(nome || '').trim().toLowerCase() === 'fragmento de anomalia';
+  }
+ 
+  // Com Anomalia ativa, a taxa base do Fragmento de Anomalia vem do Elixir ucrônico.
+  function taxaEfetiva(nome, taxa) {
+    if (state.mods.anomaliaAtiva && isFragmento(nome)) {
+      return { taxa: ELIXIR_TAXA[state.mods.elixir] || ELIXIR_TAXA.sem, ajustada: true };
+    }
+    return { taxa: taxa, ajustada: false };
+  }
+ 
   function grupoAtivo() {
     return state.chars.filter(function (c) { return c.active; }).map(function (c) {
       return { name: c.name, mult: multFinal(Math.max(0, num(c.pp))) };
     });
   }
-
+ 
   function chancePct(taxa, mult) { return Math.min(100, taxa * mult); }
-
+ 
   // Retorna estatísticas do item para o grupo ativo.
-  function stats(taxa, valor, grupo) {
-    var ps = grupo.map(function (c) { return chancePct(taxa, c.mult) / 100; });
+  // Se fixo=true (disableDropModificator), PP e bônus não se aplicam: chance = min(100, taxa).
+  function stats(taxa, valor, grupo, fixo) {
+    var ps = grupo.map(function (c) { return chancePct(taxa, fixo ? 1 : c.mult) / 100; });
     var prod = 1, soma = 0, vm = 0;
     ps.forEach(function (p) { prod *= (1 - p); soma += p; vm += valor * p; });
     return { ps: ps, chanceGrupo: (1 - prod) * 100, soma: soma, valorMedio: vm };
   }
-
+ 
   /* ---------- Seção 1: personagens ---------- */
   function renderChars() {
     var tb = $('charList');
     tb.innerHTML = '';
     state.chars.forEach(function (c) {
       var tr = el('tr');
-
+ 
       var td1 = el('td'); var cb = el('input', { type: 'checkbox', checked: !!c.active });
       cb.setAttribute('aria-label', 'Em uso');
       cb.addEventListener('change', function () { c.active = cb.checked; save(); recalc(); });
       td1.appendChild(cb);
-
+ 
       var td2 = el('td'); var nm = el('input', { type: 'text', value: c.name });
       nm.setAttribute('aria-label', 'Nome');
       nm.addEventListener('input', function () { c.name = nm.value; save(); recalc(); });
       td2.appendChild(nm);
-
+ 
       var td3 = el('td'); var pp = el('input', { type: 'number', min: '0', step: 'any', value: c.pp });
       pp.setAttribute('aria-label', 'PP');
       pp.addEventListener('input', function () { c.pp = pp.value; save(); recalc(); });
       td3.appendChild(pp);
-
+ 
       var td4 = el('td'); td4.className = 'mult'; td4.dataset.id = c.id;
-
+ 
       var td5 = el('td'); var rm = el('button', { type: 'button', textContent: 'Remover' });
       rm.addEventListener('click', function () {
         state.chars = state.chars.filter(function (x) { return x.id !== c.id; });
         save(); renderChars(); recalc();
       });
       td5.appendChild(rm);
-
+ 
       [td1, td2, td3, td4, td5].forEach(function (td) { tr.appendChild(td); });
       tb.appendChild(tr);
     });
   }
-
+ 
   function updateMultCells() {
     state.chars.forEach(function (c) {
       var cell = document.querySelector('#charList td.mult[data-id="' + c.id + '"]');
       if (cell) cell.textContent = fmt(multFinal(Math.max(0, num(c.pp))), 4) + 'x';
     });
   }
-
+ 
   $('btnAddChar').addEventListener('click', function () {
     state.chars.push({ id: uid(), active: true, name: 'Personagem ' + (state.chars.length + 1), pp: '100' });
     save(); renderChars(); recalc();
   });
-
+ 
   /* ---------- Seção 2: modificadores ---------- */
   function initMods() {
     var m = state.mods;
@@ -281,17 +305,35 @@
     $('modDesafio').value = m.desafio;
     $('modAnomalia').value = m.anomalia;
     $('modExtras').value = m.extras;
-
+ 
+    $('modAnomaliaAtiva').checked = !!m.anomaliaAtiva;
+    $('modElixir').value = m.elixir || 'sem';
+    $('modAnomalia').disabled = !!m.anomaliaAtiva;
+    if (m.anomaliaAtiva) { m.anomalia = '120'; $('modAnomalia').value = '120'; }
+ 
+    $('modAnomaliaAtiva').addEventListener('change', function () {
+      m.anomaliaAtiva = this.checked;
+      if (this.checked) {
+        m.anomaliaManual = m.anomalia;      // guarda o valor manual para restaurar depois
+        m.anomalia = '120';
+      } else {
+        m.anomalia = m.anomaliaManual;
+      }
+      $('modAnomalia').value = m.anomalia;
+      $('modAnomalia').disabled = this.checked;
+      save(); recalc();
+    });
+    $('modElixir').addEventListener('change', function () { m.elixir = this.value; save(); recalc(); });
     $('modShield').addEventListener('change', function () { m.shield = this.checked; save(); recalc(); });
     $('modDesafio').addEventListener('input', function () { m.desafio = this.value; save(); recalc(); });
-    $('modAnomalia').addEventListener('input', function () { m.anomalia = this.value; save(); recalc(); });
+    $('modAnomalia').addEventListener('input', function () { m.anomalia = this.value; m.anomaliaManual = this.value; save(); recalc(); });
     $('modAnomalia').addEventListener('change', function () {
       var v = Math.min(120, Math.max(0, num(this.value)));
-      this.value = v; m.anomalia = String(v); save(); recalc();
+      this.value = v; m.anomalia = String(v); m.anomaliaManual = String(v); save(); recalc();
     });
     $('modExtras').addEventListener('input', function () { m.extras = this.value; save(); recalc(); });
   }
-
+ 
   /* ---------- Abas ---------- */
   var TABS = ['simple', 'creature', 'adv'];
   function showTab(name) {
@@ -307,7 +349,7 @@
   TABS.forEach(function (t) {
     $('tabBtn-' + t).addEventListener('click', function () { showTab(t); });
   });
-
+ 
   /* ---------- Aba 1 ---------- */
   function initSimple() {
     var s = state.simple;
@@ -316,10 +358,11 @@
       $(p[0]).addEventListener('input', function () { s[p[1]] = this.value; save(); updateSimple(); });
     });
   }
-
+ 
   function updateSimple() {
     var s = state.simple, g = grupoAtivo();
-    var taxa = Math.max(0, num(s.taxa)), valor = Math.max(0, num(s.valor)), qtd = Math.max(0, num(s.qtd));
+    var ef = taxaEfetiva(s.nome, Math.max(0, num(s.taxa)));
+    var taxa = ef.taxa, valor = Math.max(0, num(s.valor)), qtd = Math.max(0, num(s.qtd));
     var st = stats(taxa, valor, g);
     var tb = $('sRows'); tb.innerHTML = '';
     g.forEach(function (c, i) {
@@ -329,11 +372,12 @@
       });
       tb.appendChild(tr);
     });
+    $('sAjuste').hidden = !ef.ajustada;
     $('sTotal').textContent = fmt(st.valorMedio, 2);
     $('sGrupo').textContent = g.length ? fmt(st.chanceGrupo, 2) : '0';
     $('sLutas').textContent = st.soma > 0 ? fmt(qtd / st.soma, 2) : '—';
   }
-
+ 
   /* ---------- Aba 2 ---------- */
   function renderCreatureItems() {
     var tb = $('cItems'); tb.innerHTML = '';
@@ -358,7 +402,7 @@
       tb.appendChild(tr);
     });
   }
-
+ 
   function initCreature() {
     $('cNome').value = state.creature.nome;
     $('cNome').addEventListener('input', function () { state.creature.nome = this.value; save(); });
@@ -368,41 +412,42 @@
     });
     renderCreatureItems();
   }
-
+ 
   function updateCreature() {
     var g = grupoAtivo(), total = 0;
     var tb = $('cRows'); tb.innerHTML = '';
     state.creature.items.forEach(function (it) {
-      var st = stats(Math.max(0, num(it.taxa)), Math.max(0, num(it.valor)), g);
+      var ef = taxaEfetiva(it.nome, Math.max(0, num(it.taxa)));
+      var st = stats(ef.taxa, Math.max(0, num(it.valor)), g);
       total += st.valorMedio;
       var tr = el('tr');
-      [it.nome || '(sem nome)', g.length ? fmt(st.chanceGrupo, 2) : '0', fmt(st.valorMedio, 2)].forEach(function (t) {
+      [(it.nome || '(sem nome)') + (ef.ajustada ? ' [Taxa ajustada por Anomalia ativa / Elixir ucrônico]' : ''), g.length ? fmt(st.chanceGrupo, 2) : '0', fmt(st.valorMedio, 2)].forEach(function (t) {
         tr.appendChild(el('td', { textContent: t }));
       });
       tb.appendChild(tr);
     });
     $('cTotal').textContent = fmt(total, 2);
   }
-
+ 
   /* ---------- Aba 3: DofusDB ---------- */
   var advLoaded = false, listSeq = 0, debounceTimer = null, listData = [], listTotal = 0;
-
+ 
   function langName(n, fallback) {
     // Exibição: pt com fallback seguro para fr/en
     if (!n) return fallback;
     return n.pt || n.fr || n.en || fallback;
   }
-
+ 
   function qs(pairs) {
     return pairs.map(function (p) {
       return encodeURIComponent(p[0]) + '=' + encodeURIComponent(p[1]);
     }).join('&');
   }
-
+ 
   function apiError(url, status, reason) {
     var e = new Error(reason); e.url = url; e.status = status; return e;
   }
-
+ 
   // GET com timeout, tratamento de status não-OK, resposta vazia e JSON inválido.
   function api(path) {
     var url = API + path;
@@ -422,9 +467,9 @@
       throw apiError(url, 0, 'Falha de rede ou bloqueio de CORS (' + ((err && err.message) || err) + ')');
     });
   }
-
+ 
   function clearError() { var box = $('aErro'); box.hidden = true; box.innerHTML = ''; }
-
+ 
   function showError(err, retry) {
     var box = $('aErro');
     box.innerHTML = '';
@@ -439,11 +484,11 @@
     b.addEventListener('click', function () { clearError(); retry(); });
     box.appendChild(b);
   }
-
+ 
   function setStatus(t) { $('aStatus').textContent = t; }
-
+ 
   function escRegex(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
-
+ 
   // Padrão que ignora maiúsculas e acentos sem depender de $options.
   function ciPattern(term) {
     var groups = { a: 'aàáâãä', e: 'eèéêë', i: 'iìíîï', o: 'oòóôõö', u: 'uùúûü', c: 'cç', n: 'nñ' };
@@ -456,11 +501,11 @@
       return escRegex(ch);
     }).join('');
   }
-
+ 
   // Estratégias de filtro em ordem de preferência; a primeira aceita pela API é memorizada.
   var FILTER_MODES = ['regexOpt', 'regexCI', 'like'];
   var okMode = null, okSort = null, serverSorted = true;
-
+ 
   function listPairs(withSort, mode) {
     var a = state.adv;
     var pairs = [['$limit', a.limit], ['$skip', (a.page - 1) * a.limit]];
@@ -478,9 +523,9 @@
     if (withSort) pairs.push(['$sort[' + (a.sort === 'nivel' ? 'grades.0.level' : 'name.pt') + ']', a.dir === 'desc' ? -1 : 1]);
     return pairs;
   }
-
+ 
   function isClientError(err) { return err && err.status >= 400 && err.status < 500; }
-
+ 
   // Tenta combinações de filtro/ordenação até a API aceitar; lembra a que funcionou.
   function fetchMonsterPage() {
     var hasTerm = !!(state.adv.query || '').trim();
@@ -508,7 +553,7 @@
     }
     return next(0);
   }
-
+ 
   function levelMin(m) {
     var lv = [];
     if (Array.isArray(m.grades)) {
@@ -517,7 +562,7 @@
     if (!lv.length && m.level !== undefined && m.level !== null) lv.push(Number(m.level));
     return lv.length ? Math.min.apply(null, lv) : Infinity;
   }
-
+ 
   function sortLocal(list) {
     var a = state.adv, f = a.dir === 'desc' ? -1 : 1;
     return list.slice().sort(function (x, y) {
@@ -528,7 +573,7 @@
       return langName(x.name, '').localeCompare(langName(y.name, ''), 'pt', { sensitivity: 'base' }) * f;
     });
   }
-
+ 
   function levelText(m) {
     var lv = [];
     if (Array.isArray(m.grades)) {
@@ -539,14 +584,14 @@
     var min = Math.min.apply(null, lv), max = Math.max.apply(null, lv);
     return min === max ? String(min) : (min + ' a ' + max);
   }
-
+ 
   function imageUrl(m) {
     var i = m.img;
     if (typeof i === 'string' && i) return /^https?:/.test(i) ? i : API + (i.charAt(0) === '/' ? '' : '/') + i;
     if (typeof i === 'number') return API + '/img/monsters/' + i + '.png';
     return API + '/img/monsters/' + m.id + '.png';
   }
-
+ 
   function loadList() {
     advLoaded = true;
     var seq = ++listSeq;
@@ -574,7 +619,7 @@
       showError(err, loadList);
     });
   }
-
+ 
   function renderList() {
     var ul = $('aLista'); ul.innerHTML = '';
     var selId = state.adv.monster ? state.adv.monster.id : null;
@@ -583,11 +628,11 @@
       var btn = el('button', { type: 'button' });
       var selected = (m.id === selId);
       btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
-
+ 
       var img = el('img', { src: imageUrl(m), alt: '', width: 48, height: 48, loading: 'lazy' });
       img.addEventListener('error', function () { img.replaceWith(el('span', { textContent: '[sem imagem] ' })); });
       btn.appendChild(img);
-
+ 
       var nome = langName(m.name, 'Monstro #' + m.id);
       var title = el('strong', { textContent: nome });
       if (selected) {
@@ -600,13 +645,13 @@
       btn.addEventListener('click', function () { selectMonster(m); });
       li.appendChild(btn); ul.appendChild(li);
     });
-
+ 
     var pages = Math.max(1, Math.ceil(listTotal / state.adv.limit));
     $('aPagina').textContent = 'Página ' + state.adv.page + ' de ' + pages + ' (' + listTotal + ' monstros)';
     $('aAnt').disabled = state.adv.page <= 1;
     $('aProx').disabled = state.adv.page >= pages;
   }
-
+ 
   function fetchItemNames(ids) {
     var missing = ids.filter(function (id) { return !state.adv.names[id]; });
     if (!missing.length) return Promise.resolve();
@@ -622,19 +667,19 @@
       });
     })).then(save);
   }
-
+ 
   function gradePct(drop, g) {
     var v = drop['percentDropForGrade' + g];
     return (v === undefined || v === null) ? null : Number(v);
   }
-
+ 
   function pickDefaultGrade(drops) {
     for (var g = 5; g >= 1; g--) {
       if (drops.some(function (d) { return gradePct(d, g) !== null; })) return g;
     }
     return 5;
   }
-
+ 
   function selectMonster(m) {
     clearError();
     var ready = Array.isArray(m.drops) ? Promise.resolve(m) : api('/monsters/' + encodeURIComponent(m.id));
@@ -642,7 +687,7 @@
     ready.then(function (full) {
       var raw = full.drops || [];
       var drops = raw.map(function (d) {
-        return { objectId: d.objectId, pct: [1, 2, 3, 4, 5].map(function (g) { return gradePct(d, g); }) };
+        return { objectId: d.objectId, fixo: !!d.disableDropModificator, pct: [1, 2, 3, 4, 5].map(function (g) { return gradePct(d, g); }) };
       });
       state.adv.monster = { id: full.id, name: langName(full.name, 'Monstro #' + full.id), drops: drops };
       state.adv.grade = pickDefaultGrade(raw);
@@ -661,13 +706,13 @@
       showError(err, function () { selectMonster(m); });
     });
   }
-
+ 
   function buildAdv() {
     var m = state.adv.monster;
     $('aMonster').hidden = !m;
     if (!m) return;
     $('aNome').textContent = m.name;
-
+ 
     var sel = $('aGrau'); sel.innerHTML = '';
     for (var g = 1; g <= 5; g++) {
       var has = m.drops.some(function (d) { return d.pct[g - 1] !== null; });
@@ -676,11 +721,20 @@
       sel.appendChild(o);
     }
     sel.value = String(state.adv.grade);
-
+ 
     var tb = $('aRows'); tb.innerHTML = '';
     m.drops.forEach(function (d) {
       var tr = el('tr'); tr.dataset.id = d.objectId;
-      tr.appendChild(el('td', { textContent: state.adv.names[d.objectId] || ('Item #' + d.objectId) }));
+      var tdNome = el('td', { textContent: state.adv.names[d.objectId] || ('Item #' + d.objectId) });
+      var ajuste = el('small', { textContent: ' [Taxa ajustada por Anomalia ativa / Elixir ucrônico]' });
+      ajuste.className = 'ajuste'; ajuste.hidden = true;
+      tdNome.appendChild(ajuste);
+      if (d.fixo) {
+        var tag = el('small', { textContent: ' [Drop fixo / sem modificadores]' });
+        tag.title = 'PP, Ankama Shield, Desafio, Anomalia e Extras não alteram a chance deste item.';
+        tdNome.appendChild(tag);
+      }
+      tr.appendChild(tdNome);
       var tdTaxa = el('td'); tdTaxa.className = 'taxa'; tr.appendChild(tdTaxa);
       var tdV = el('td');
       var inp = el('input', { type: 'number', min: '0', step: 'any' });
@@ -697,7 +751,7 @@
     });
     updateAdv();
   }
-
+ 
   function updateAdv() {
     var m = state.adv.monster;
     if (!m) return;
@@ -707,7 +761,10 @@
       if (!tr) return;
       var taxa = d.pct[grade - 1];
       var valor = Math.max(0, num(state.adv.prices[d.objectId]));
-      var st = stats(Math.max(0, taxa === null ? 0 : taxa), valor, g);
+      var ef = taxaEfetiva(state.adv.names[d.objectId], taxa === null ? 0 : taxa);
+      if (ef.ajustada) taxa = ef.taxa;
+      tr.querySelector('.ajuste').hidden = !ef.ajustada;
+      var st = stats(Math.max(0, taxa === null ? 0 : taxa), valor, g, d.fixo);
       total += st.valorMedio;
       tr.querySelector('.taxa').textContent = taxa === null ? '—' : fmt(taxa, 4);
       tr.querySelector('.chance').textContent = g.length ? fmt(st.chanceGrupo, 2) : '0';
@@ -715,7 +772,7 @@
     });
     $('aTotal').textContent = fmt(total, 2);
   }
-
+ 
   function initAdv() {
     var a = state.adv;
     if ([20, 40, 60, 80, 100].indexOf(Number(a.limit)) < 0) a.limit = 20;
@@ -723,7 +780,7 @@
     if (!(a.page >= 1)) a.page = 1;
     $('aBusca').value = a.query || '';
     $('aLimit').value = String(a.limit);
-
+ 
     $('aBusca').addEventListener('input', function () {
       a.query = this.value; a.page = 1; save();
       clearTimeout(debounceTimer);
@@ -755,7 +812,7 @@
     });
     buildAdv();
   }
-
+ 
   /* ---------- Recalcular tudo ---------- */
   function recalc() {
     updateMultCells();
@@ -763,7 +820,7 @@
     updateCreature();
     updateAdv();
   }
-
+ 
   /* ---------- Inicialização ---------- */
   renderChars();
   initMods();
@@ -772,7 +829,7 @@
   initAdv();
   showTab(state.tab);
   recalc();
-
+ 
   // Exposto para testes
   window.__drop = { multPP: multPP, stats: stats };
 })();
