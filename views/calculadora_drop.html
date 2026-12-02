@@ -12,9 +12,11 @@
 
 <h1>Simulador de Drop</h1>
 
-<!-- Seção 1: Grupo -->
+<div id="layout">
+<div id="colLeft">
+<!-- Grupo -->
 <fieldset>
-  <legend>1. Grupo</legend>
+  <legend>Grupo</legend>
   <p><button type="button" id="btnAddChar">Adicionar Personagem</button></p>
   <table>
     <thead>
@@ -24,9 +26,9 @@
   </table>
 </fieldset>
 
-<!-- Seção 2: Modificadores -->
+<!-- Modificadores -->
 <fieldset>
-  <legend>2. Modificadores globais da luta</legend>
+  <legend>Modificadores globais da luta</legend>
   <p><label><input type="checkbox" id="modShield"> Ankama Shield (+5%, 1.05x)</label></p>
   <p><label><input type="checkbox" id="modAnomaliaAtiva"> Anomalia ativa (fixa Anomalia em 120%)</label></p>
   <p><label>Desafio (%): <input type="number" id="modDesafio" step="any"></label></p>
@@ -40,14 +42,18 @@
       <option value="maior">elixir maior</option>
     </select></label></p>
 </fieldset>
+</div>
 
-<!-- Seção 3: Abas -->
+<div id="colRight">
+<!-- Abas -->
 <fieldset>
-  <legend>3. Simulações</legend>
-  <p>
+  <legend>Simulações</legend>
+  <p id="tabBar">
     <button type="button" id="tabBtn-simple">Simulação Simples</button>
     <button type="button" id="tabBtn-creature">Simulação de Criatura</button>
     <button type="button" id="tabBtn-adv">Simulação Avançada (DofusDB)</button>
+    <button type="button" id="tabBtn-res">Planejamento de Drop de Recursos</button>
+    <button type="button" id="tabBtn-craft">Planejamento de Drop de Craft</button>
   </p>
 
   <!-- Aba 1 -->
@@ -95,14 +101,6 @@
       <label>Filtrar por nome (português): <input type="search" id="aBusca" autocomplete="off" placeholder="Digite parte do nome"></label>
       <button type="button" id="aLimpar">Limpar busca</button>
     </p>
-    <p><label>Monstros por página:
-      <select id="aLimit">
-        <option value="20">20</option>
-        <option value="40">40</option>
-        <option value="60">60</option>
-        <option value="80">80</option>
-        <option value="100">100</option>
-      </select></label></p>
     <p>
       <label>Ordenar por:
         <select id="aOrdem">
@@ -119,10 +117,18 @@
     <div id="aErro" role="alert" hidden></div>
     <p id="aStatus"></p>
     <ul id="aLista"></ul>
-    <p>
+    <p id="aPager" hidden>
       <button type="button" id="aAnt">Anterior</button>
-      <span id="aPagina"></span>
+      <label>Monstros por página:
+        <select id="aLimit">
+          <option value="20">20</option>
+          <option value="40">40</option>
+          <option value="60">60</option>
+          <option value="80">80</option>
+          <option value="100">100</option>
+        </select></label>
       <button type="button" id="aProx">Próxima</button>
+      <span id="aPagina"></span>
     </p>
 
     <div id="aMonster" hidden>
@@ -135,7 +141,39 @@
       <p>Valor total da luta com a criatura: <strong id="aTotal">0</strong> Kamas</p>
     </div>
   </div>
+
+  <!-- Planejamento de recursos -->
+  <div id="tab-res">
+    <h2>Planejamento de Drop de Recursos</h2>
+    <p>
+      <label>Buscar recurso (português): <input type="search" id="rBusca" autocomplete="off" placeholder="Nome do recurso"></label>
+      <button type="button" id="rAdd">Adicionar</button>
+    </p>
+    <ul id="rSug" class="sug" hidden></ul>
+    <ul id="rLista" class="plan-list"></ul>
+    <p><button type="button" id="rCalc">Calcular</button></p>
+    <p id="rStatus"></p>
+    <div id="rErro" class="api-erro" role="alert" hidden></div>
+    <div id="rResult"></div>
+  </div>
+
+  <!-- Planejamento de craft -->
+  <div id="tab-craft">
+    <h2>Planejamento de Drop de Craft</h2>
+    <p>
+      <label>Buscar item craftável (português): <input type="search" id="kBusca" autocomplete="off" placeholder="Nome do item com receita"></label>
+      <button type="button" id="kAdd">Adicionar</button>
+    </p>
+    <ul id="kSug" class="sug" hidden></ul>
+    <ul id="kLista" class="plan-list"></ul>
+    <p><button type="button" id="kCalc">Calcular</button></p>
+    <p id="kStatus"></p>
+    <div id="kErro" class="api-erro" role="alert" hidden></div>
+    <div id="kResult"></div>
+  </div>
 </fieldset>
+</div>
+</div>
 
 <script>
 (function () {
@@ -167,7 +205,9 @@
       tab: 'simple',
       simple: { nome: '', taxa: '10', valor: '0', qtd: '1', ignorar: false },
       creature: { nome: '', items: [{ id: uid(), nome: '', taxa: '10', valor: '0' }] },
-      adv: { query: '', page: 1, limit: 20, sort: 'nome', dir: 'asc', monster: null, grade: 5, prices: {}, names: {} }
+      adv: { query: '', page: 1, limit: 20, sort: 'nome', dir: 'asc', monster: null, grade: 5, prices: {}, names: {}, imgs: {} },
+      res: { items: [] },
+      craft: { items: [] }
     };
   }
 
@@ -188,6 +228,9 @@
       if (s.adv) Object.assign(d.adv, s.adv);
       if (!d.adv.prices) d.adv.prices = {};
       if (!d.adv.names) d.adv.names = {};
+      if (!d.adv.imgs) d.adv.imgs = {};
+      if (s.res && Array.isArray(s.res.items)) d.res.items = s.res.items;
+      if (s.craft && Array.isArray(s.craft.items)) d.craft.items = s.craft.items;
     } catch (e) { /* localStorage indisponível ou JSON inválido: usa padrões */ }
     return d;
   }
@@ -331,7 +374,7 @@
   }
 
   /* ---------- Abas ---------- */
-  var TABS = ['simple', 'creature', 'adv'];
+  var TABS = ['simple', 'creature', 'adv', 'res', 'craft'];
   function showTab(name) {
     if (TABS.indexOf(name) < 0) name = 'simple';
     state.tab = name;
@@ -340,7 +383,7 @@
       $('tabBtn-' + t).disabled = (t === name);
     });
     save();
-    if (name === 'adv' && !advLoaded) loadList();
+    if (name === 'adv' && (state.adv.query || '').trim() && !advLoaded) loadList();
   }
   TABS.forEach(function (t) {
     $('tabBtn-' + t).addEventListener('click', function () { showTab(t); });
@@ -593,9 +636,21 @@
   }
 
   function loadList() {
+    if (!(state.adv.query || '').trim()) {
+      advLoaded = false;
+      listData = [];
+      listTotal = 0;
+      $('aLista').innerHTML = '';
+      $('aNota').textContent = '';
+      $('aPager').hidden = true;
+      setStatus('Busque um monstro pelo nome em português para exibir resultados.');
+      clearError();
+      return;
+    }
     advLoaded = true;
     var seq = ++listSeq;
     clearError();
+    $('aPager').hidden = false;
     setStatus('Carregando monstros...');
     fetchMonsterPage().then(function (res) {
       if (seq !== listSeq) return;
@@ -662,7 +717,7 @@
       pairs.push(['$limit', ch.length]);
       return api('/items?' + qs(pairs)).then(function (res) {
         ((res && res.data) || []).forEach(function (it) {
-          state.adv.names[it.id] = langName(it.name, 'Item #' + it.id);
+          rememberItem(it);
         });
       });
     })).then(save);
@@ -738,12 +793,8 @@
       var tdTaxa = el('td'); tdTaxa.className = 'taxa'; tr.appendChild(tdTaxa);
       var tdV = el('td');
       var inp = el('input', { type: 'number', min: '0', step: 'any' });
-      var saved = state.adv.prices[d.objectId];
-      inp.value = saved === undefined ? '0' : saved;
       inp.setAttribute('aria-label', 'Valor unitário');
-      inp.addEventListener('input', function () {
-        state.adv.prices[d.objectId] = inp.value; save(); updateAdv();
-      });
+      bindPriceInput(inp, d.objectId);
       tdV.appendChild(inp); tr.appendChild(tdV);
       var tdC = el('td'); tdC.className = 'chance'; tr.appendChild(tdC);
       var tdM = el('td'); tdM.className = 'vm'; tr.appendChild(tdM);
@@ -811,6 +862,688 @@
       a.grade = parseInt(this.value, 10); save(); updateAdv();
     });
     buildAdv();
+    if (!(a.query || '').trim()) {
+      setStatus('Busque um monstro pelo nome em português para exibir resultados.');
+    }
+  }
+
+  /* ---------- Itens, preços e planejamento ---------- */
+  function itemImgUrl(it) {
+    if (it && typeof it.img === 'string' && it.img) {
+      return /^https?:/.test(it.img) ? it.img : API + (it.img.charAt(0) === '/' ? '' : '/') + it.img;
+    }
+    if (it && it.iconId) return API + '/img/items/' + it.iconId + '.png';
+    if (it && it.id && state.adv.imgs[it.id]) return state.adv.imgs[it.id];
+    return '';
+  }
+
+  function rememberItem(it) {
+    if (!it || it.id === undefined) return;
+    state.adv.names[it.id] = langName(it.name, 'Item #' + it.id);
+    var img = itemImgUrl(it);
+    if (img) state.adv.imgs[it.id] = img;
+  }
+
+  function priceOf(id) {
+    var v = state.adv.prices[id];
+    return v === undefined ? '0' : String(v);
+  }
+
+  function setPrice(id, value, origin) {
+    state.adv.prices[id] = value;
+    save();
+    var nodes = document.querySelectorAll('input[data-price-id="' + id + '"]');
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i] !== origin) nodes[i].value = value;
+    }
+    updateAdv();
+    updatePlanNumbers('r');
+    updatePlanNumbers('k');
+    updateCraftFinance();
+  }
+
+  function bindPriceInput(inp, id) {
+    inp.setAttribute('data-price-id', String(id));
+    inp.value = priceOf(id);
+    inp.addEventListener('input', function () { setPrice(id, inp.value, inp); });
+  }
+
+  function fetchByIds(path, ids) {
+    var uniq = [];
+    ids.forEach(function (id) {
+      if (uniq.indexOf(id) < 0) uniq.push(id);
+    });
+    if (!uniq.length) return Promise.resolve([]);
+    var chunks = [];
+    for (var i = 0; i < uniq.length; i += 40) chunks.push(uniq.slice(i, i + 40));
+    return Promise.all(chunks.map(function (ch) {
+      var pairs = ch.map(function (id) { return ['id[$in][]', id]; });
+      pairs.push(['$limit', ch.length]);
+      return api(path + '?' + qs(pairs)).then(function (res) { return (res && res.data) || []; });
+    })).then(function (parts) {
+      return Array.prototype.concat.apply([], parts);
+    });
+  }
+
+  var itemFilterOk = null;
+  function searchItems(term, extra) {
+    var modes = itemFilterOk ? [itemFilterOk] : FILTER_MODES;
+    var lastErr = null;
+    function next(i) {
+      if (i >= modes.length) throw lastErr || apiError(API + '/items', 0, 'Busca recusada');
+      var mode = modes[i];
+      var pairs = [['$limit', 12]];
+      if (mode === 'regexOpt') {
+        pairs.push(['name.pt[$regex]', escRegex(term)]);
+        pairs.push(['name.pt[$options]', 'i']);
+      } else if (mode === 'regexCI') {
+        pairs.push(['name.pt[$regex]', ciPattern(term)]);
+      } else {
+        pairs.push(['name.pt[$like]', '%' + term + '%']);
+      }
+      if (extra) extra.forEach(function (p) { pairs.push(p); });
+      return api('/items?' + qs(pairs)).then(function (res) {
+        itemFilterOk = mode;
+        return (res && res.data) || [];
+      }, function (err) {
+        lastErr = err;
+        if (isClientError(err)) return next(i + 1);
+        throw err;
+      });
+    }
+    return next(0);
+  }
+
+  function pickItem(list, term) {
+    if (!list || !list.length) return null;
+    var t = term.trim().toLowerCase();
+    var exact = null;
+    list.forEach(function (it) {
+      var n = langName(it.name, '').toLowerCase();
+      if (n === t && !exact) exact = it;
+    });
+    return exact || list[0];
+  }
+
+  function renderSug(ul, items, onPick) {
+    ul.innerHTML = '';
+    if (!items.length) { ul.hidden = true; return; }
+    items.forEach(function (it) {
+      var li = el('li');
+      var btn = el('button', { type: 'button' });
+      var img = itemImgUrl(it);
+      if (img) {
+        var im = el('img', { src: img, alt: '', width: 32, height: 32, loading: 'lazy' });
+        btn.appendChild(im);
+      }
+      btn.appendChild(el('span', { textContent: langName(it.name, 'Item #' + it.id) }));
+      btn.addEventListener('click', function () { onPick(it); ul.hidden = true; ul.innerHTML = ''; });
+      li.appendChild(btn);
+      ul.appendChild(li);
+    });
+    ul.hidden = false;
+  }
+
+  function compactItem(it) {
+    rememberItem(it);
+    return {
+      id: it.id,
+      name: langName(it.name, 'Item #' + it.id),
+      img: itemImgUrl(it),
+      qty: '1',
+      dropMonsterIds: Array.isArray(it.dropMonsterIds) ? it.dropMonsterIds.slice() : []
+    };
+  }
+
+  function renderPlanList(kind) {
+    var box = $(kind === 'res' ? 'rLista' : 'kLista');
+    var items = kind === 'res' ? state.res.items : state.craft.items;
+    box.innerHTML = '';
+    items.forEach(function (it) {
+      var li = el('li');
+      if (it.img) {
+        var im = el('img', { src: it.img, alt: '', width: 40, height: 40, loading: 'lazy' });
+        im.addEventListener('error', function () { im.remove(); });
+        li.appendChild(im);
+      }
+      li.appendChild(el('strong', { textContent: it.name || ('Item #' + it.id) }));
+      var qLab = el('label', { textContent: 'Quantidade' });
+      var qIn = el('input', { type: 'number', min: '0', step: 'any', value: it.qty });
+      qIn.setAttribute('aria-label', 'Quantidade');
+      qIn.addEventListener('input', function () { it.qty = qIn.value; save(); });
+      qLab.appendChild(qIn);
+      li.appendChild(qLab);
+      var pLab = el('label', { textContent: 'Preço' });
+      var pIn = el('input', { type: 'number', min: '0', step: 'any' });
+      pIn.setAttribute('aria-label', 'Preço unitário');
+      bindPriceInput(pIn, it.id);
+      pLab.appendChild(pIn);
+      li.appendChild(pLab);
+      var rm = el('button', { type: 'button', textContent: 'Remover' });
+      rm.addEventListener('click', function () {
+        if (kind === 'res') state.res.items = state.res.items.filter(function (x) { return x.id !== it.id; });
+        else state.craft.items = state.craft.items.filter(function (x) { return x.id !== it.id; });
+        save();
+        renderPlanList(kind);
+      });
+      li.appendChild(rm);
+      box.appendChild(li);
+    });
+  }
+
+  function addPlanItem(kind, it) {
+    var list = kind === 'res' ? state.res.items : state.craft.items;
+    if (list.some(function (x) { return x.id === it.id; })) return;
+    list.push(compactItem(it));
+    save();
+    renderPlanList(kind);
+  }
+
+  function wireItemSearch(kind) {
+    var busca = $(kind === 'res' ? 'rBusca' : 'kBusca');
+    var sug = $(kind === 'res' ? 'rSug' : 'kSug');
+    var add = $(kind === 'res' ? 'rAdd' : 'kAdd');
+    var timer = null;
+    var picked = null;
+    var extra = kind === 'craft' ? [['hasRecipe', 'true']] : null;
+
+    function runSearch(thenAdd) {
+      var term = (busca.value || '').trim();
+      if (!term) { sug.hidden = true; sug.innerHTML = ''; return Promise.resolve(); }
+      return searchItems(term, extra).then(function (data) {
+        data.forEach(rememberItem);
+        if (thenAdd) {
+          var it = picked && data.some(function (d) { return d.id === picked.id; }) ? picked : pickItem(data, term);
+          picked = null;
+          if (it) addPlanItem(kind, it);
+          sug.hidden = true;
+        } else {
+          renderSug(sug, data, function (it) { picked = it; busca.value = langName(it.name, ''); });
+        }
+        save();
+      });
+    }
+
+    busca.addEventListener('input', function () {
+      picked = null;
+      clearTimeout(timer);
+      timer = setTimeout(function () { runSearch(false); }, 400);
+    });
+    add.addEventListener('click', function () { runSearch(true); });
+    busca.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); runSearch(true); }
+    });
+    document.addEventListener('click', function (ev) {
+      if (!sug.contains(ev.target) && ev.target !== busca) sug.hidden = true;
+    });
+  }
+
+  var subNameCache = {};
+  var planData = { r: null, k: null };
+
+  function bossIcon() {
+    var wrap = el('span');
+    wrap.className = 'boss-icon';
+    wrap.setAttribute('title', 'Chefe');
+    wrap.setAttribute('aria-label', 'Chefe');
+    wrap.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M5 20h14v-2H5v2zm0-4h14l-1.2-9-3.8 3-4-6-4 6-3.8-3L5 16z"/></svg>';
+    return wrap;
+  }
+
+  function locationText(m, subNames) {
+    var ids = Array.isArray(m.subareas) ? m.subareas : [];
+    var names = [];
+    ids.forEach(function (id) {
+      var n = subNames[id] || subNameCache[id];
+      if (n && names.indexOf(n) < 0) names.push(n);
+    });
+    return names.length ? names.join(', ') : '—';
+  }
+
+  function normalizeMonster(full, subNames) {
+    var raw = full.drops || [];
+    var drops = raw.map(function (d) {
+      return { objectId: d.objectId, fixo: !!d.disableDropModificator, pct: [1, 2, 3, 4, 5].map(function (g) { return gradePct(d, g); }) };
+    });
+    return {
+      id: full.id,
+      name: langName(full.name, 'Monstro #' + full.id),
+      img: imageUrl(full),
+      isBoss: !!full.isBoss,
+      level: levelText(full),
+      location: locationText(full, subNames || {}),
+      grade: pickDefaultGrade(raw),
+      drops: drops
+    };
+  }
+
+  function expectedSoma(drop, monster, grupo) {
+    var taxa = drop.pct[monster.grade - 1];
+    var nome = state.adv.names[drop.objectId];
+    var ef = taxaEfetiva(nome, taxa === null ? 0 : taxa);
+    if (ef.ajustada) taxa = ef.taxa;
+    var st = stats(Math.max(0, taxa === null ? 0 : taxa), 0, grupo, drop.fixo);
+    return { soma: st.soma, chance: st.chanceGrupo, taxa: taxa, ajustada: ef.ajustada };
+  }
+
+  function fightsFor(wantedMap, monster, grupo) {
+    var n = 0, has = false;
+    monster.drops.forEach(function (d) {
+      if (wantedMap[d.objectId] === undefined) return;
+      var qtd = Math.max(0, num(wantedMap[d.objectId]));
+      var ex = expectedSoma(d, monster, grupo);
+      has = true;
+      if (ex.soma <= 0) return;
+      var f = qtd / ex.soma;
+      if (f > n) n = f;
+    });
+    return has ? n : 0;
+  }
+
+  function renderMonsterAccordions(host, monsters, wantedMap) {
+    var grupo = grupoAtivo();
+    monsters.forEach(function (m) {
+      var n = fightsFor(wantedMap, m, grupo);
+      var det = el('details');
+      det.className = 'plan-monster';
+      det.dataset.monsterId = m.id;
+      var sum = el('summary');
+      if (m.img) {
+        var im = el('img', { src: m.img, alt: '', width: 48, height: 48, loading: 'lazy' });
+        im.className = 'mob-icon';
+        im.addEventListener('error', function () { im.remove(); });
+        sum.appendChild(im);
+      }
+      var meta = el('span');
+      meta.className = 'mob-meta';
+      var nEl = el('strong');
+      nEl.className = 'mob-n';
+      nEl.textContent = n > 0 ? fmt(n, 2) + 'x' : '—';
+      meta.appendChild(nEl);
+      meta.appendChild(document.createTextNode(' '));
+      var nm = el('span');
+      nm.className = 'mob-name';
+      nm.textContent = m.name;
+      meta.appendChild(nm);
+      if (m.isBoss) meta.appendChild(bossIcon());
+      meta.appendChild(el('span', { textContent: ' / Nível ' + m.level + ' / ' + m.location }));
+      sum.appendChild(meta);
+      det.appendChild(sum);
+
+      var table = el('table');
+      var thead = el('thead');
+      var hr = el('tr');
+      ['Item', 'Chance média do grupo (%)', 'Valor unitário (Kamas)'].forEach(function (h) {
+        hr.appendChild(el('th', { textContent: h }));
+      });
+      thead.appendChild(hr);
+      table.appendChild(thead);
+      var tb = el('tbody');
+      m.drops.forEach(function (d) {
+        var tr = el('tr');
+        tr.dataset.id = d.objectId;
+        var tdN = el('td');
+        var imgSrc = state.adv.imgs[d.objectId];
+        if (imgSrc) {
+          var ii = el('img', { src: imgSrc, alt: '', width: 28, height: 28, loading: 'lazy' });
+          ii.className = 'item-mini';
+          tdN.appendChild(ii);
+        }
+        tdN.appendChild(el('span', { textContent: state.adv.names[d.objectId] || ('Item #' + d.objectId) }));
+        if (d.fixo) tdN.appendChild(el('small', { textContent: ' [Drop fixo / sem modificadores]' }));
+        tr.appendChild(tdN);
+        var tdC = el('td'); tdC.className = 'chance'; tr.appendChild(tdC);
+        var tdV = el('td');
+        var inp = el('input', { type: 'number', min: '0', step: 'any' });
+        inp.setAttribute('aria-label', 'Valor unitário');
+        bindPriceInput(inp, d.objectId);
+        tdV.appendChild(inp);
+        tr.appendChild(tdV);
+        tb.appendChild(tr);
+      });
+      table.appendChild(tb);
+      det.appendChild(table);
+      host.appendChild(det);
+    });
+  }
+
+  function updatePlanNumbers(kind) {
+    var data = planData[kind];
+    if (!data) return;
+    var host = $(kind === 'r' ? 'rResult' : 'kResult');
+    var grupo = grupoAtivo();
+    var totalValor = 0;
+    var extraValor = 0;
+    data.monsters.forEach(function (m) {
+      var n = fightsFor(data.wanted, m, grupo);
+      var det = host.querySelector('details[data-monster-id="' + m.id + '"]');
+      if (det) {
+        var nEl = det.querySelector('.mob-n');
+        if (nEl) nEl.textContent = n > 0 ? fmt(n, 2) + 'x' : '—';
+      }
+      var lutaValor = 0, lutaExtra = 0;
+      m.drops.forEach(function (d) {
+        var ex = expectedSoma(d, m, grupo);
+        var valor = Math.max(0, num(priceOf(d.objectId)));
+        var vm = valor * ex.soma;
+        lutaValor += vm;
+        if (data.recipeIds && data.recipeIds[d.objectId] === undefined) lutaExtra += vm;
+        if (det) {
+          var tr = det.querySelector('tr[data-id="' + d.objectId + '"]');
+          if (tr) {
+            var cell = tr.querySelector('.chance');
+            if (cell) cell.textContent = grupo.length ? fmt(ex.chance, 2) : '0';
+          }
+        }
+      });
+      totalValor += n * lutaValor;
+      extraValor += n * lutaExtra;
+    });
+    data.valorMedio = totalValor;
+    data.lucroExtra = extraValor;
+    var vmEl = host.querySelector('.valor-medio');
+    if (vmEl) vmEl.textContent = fmt(totalValor, 2);
+    if (kind === 'k') updateCraftFinance();
+  }
+
+  function showPlanError(kind, err, retry) {
+    var box = $(kind === 'r' ? 'rErro' : 'kErro');
+    box.innerHTML = '';
+    box.hidden = false;
+    box.appendChild(el('p', { textContent: 'Erro ao consultar a API do DofusDB.' }));
+    var ul = el('ul');
+    ul.appendChild(el('li', { textContent: 'Status HTTP: ' + (err.status ? err.status : 'sem resposta (0)') }));
+    ul.appendChild(el('li', { textContent: 'URL: ' + (err.url || '(desconhecida)') }));
+    ul.appendChild(el('li', { textContent: 'Motivo: ' + (err.message || String(err)) }));
+    box.appendChild(ul);
+    var b = el('button', { type: 'button', textContent: 'Tentar novamente' });
+    b.addEventListener('click', function () { box.hidden = true; retry(); });
+    box.appendChild(b);
+  }
+
+  function loadSubNames(ids) {
+    var missing = ids.filter(function (id) { return subNameCache[id] === undefined; });
+    if (!missing.length) return Promise.resolve(subNameCache);
+    return fetchByIds('/subareas', missing).then(function (list) {
+      list.forEach(function (s) {
+        subNameCache[s.id] = langName(s.name, 'Subárea #' + s.id);
+      });
+      missing.forEach(function (id) {
+        if (subNameCache[id] === undefined) subNameCache[id] = '';
+      });
+      return subNameCache;
+    });
+  }
+
+  function loadMonstersForItems(items) {
+    var monsterIds = [];
+    items.forEach(function (it) {
+      (it.dropMonsterIds || []).forEach(function (id) {
+        if (monsterIds.indexOf(id) < 0) monsterIds.push(id);
+      });
+    });
+    if (!monsterIds.length) return Promise.resolve([]);
+    return fetchByIds('/monsters', monsterIds).then(function (list) {
+      var subIds = [];
+      list.forEach(function (m) {
+        (m.subareas || []).forEach(function (id) {
+          if (subIds.indexOf(id) < 0) subIds.push(id);
+        });
+      });
+      var dropIds = [];
+      list.forEach(function (m) {
+        (m.drops || []).forEach(function (d) {
+          if (dropIds.indexOf(d.objectId) < 0) dropIds.push(d.objectId);
+        });
+      });
+      return loadSubNames(subIds).then(function (subs) {
+        return fetchItemNames(dropIds).then(function () {
+          return list.map(function (m) { return normalizeMonster(m, subs); });
+        });
+      });
+    });
+  }
+
+  function wantedMapFrom(list) {
+    var map = {};
+    list.forEach(function (it) { map[it.id] = it.qty; });
+    return map;
+  }
+
+  function calcResources() {
+    var status = $('rStatus');
+    var err = $('rErro');
+    var out = $('rResult');
+    err.hidden = true;
+    out.innerHTML = '';
+    if (!state.res.items.length) {
+      status.textContent = 'Adicione ao menos um recurso.';
+      planData.r = null;
+      return;
+    }
+    status.textContent = 'Calculando...';
+    fetchByIds('/items', state.res.items.map(function (it) { return it.id; })).then(function (full) {
+      var byId = {};
+      full.forEach(function (it) {
+        rememberItem(it);
+        byId[it.id] = compactItem(it);
+      });
+      var items = state.res.items.map(function (it) {
+        var f = byId[it.id];
+        if (!f) return it;
+        f.qty = it.qty;
+        it.dropMonsterIds = f.dropMonsterIds;
+        it.img = f.img || it.img;
+        it.name = f.name || it.name;
+        return f;
+      });
+      save();
+      renderPlanList('res');
+      return loadMonstersForItems(items);
+    }).then(function (monsters) {
+      monsters.sort(function (a, b) {
+        return langName({ pt: a.name }, a.name).localeCompare(langName({ pt: b.name }, b.name), 'pt', { sensitivity: 'base' });
+      });
+      planData.r = { monsters: monsters, wanted: wantedMapFrom(state.res.items) };
+      if (!monsters.length) {
+        status.textContent = 'Nenhum monstro dropa os recursos selecionados.';
+        return;
+      }
+      status.textContent = '';
+      var wrap = el('div');
+      wrap.className = 'plan-results';
+      renderMonsterAccordions(wrap, monsters, planData.r.wanted);
+      var p = el('p');
+      p.appendChild(document.createTextNode('Valor médio adquirido: '));
+      var sm = el('strong');
+      sm.className = 'valor-medio';
+      p.appendChild(sm);
+      p.appendChild(document.createTextNode(' Kamas'));
+      wrap.appendChild(p);
+      out.appendChild(wrap);
+      updatePlanNumbers('r');
+    }).catch(function (e) {
+      status.textContent = '';
+      showPlanError('r', e, calcResources);
+    });
+  }
+
+  function mergeNeed(need, id, qty) {
+    need[id] = (need[id] || 0) + qty;
+  }
+
+  function calcCraft() {
+    var status = $('kStatus');
+    var err = $('kErro');
+    var out = $('kResult');
+    err.hidden = true;
+    out.innerHTML = '';
+    if (!state.craft.items.length) {
+      status.textContent = 'Adicione ao menos um item craftado.';
+      planData.k = null;
+      return;
+    }
+    status.textContent = 'Calculando...';
+    Promise.all(state.craft.items.map(function (it) {
+      return api('/recipes/' + encodeURIComponent(it.id)).then(function (rec) {
+        return { item: it, rec: rec };
+      });
+    })).then(function (rows) {
+      var need = {};
+      var ings = {};
+      rows.forEach(function (row) {
+        var rec = row.rec || {};
+        var ids = rec.ingredientIds || [];
+        var qsArr = rec.quantities || [];
+        var details = rec.ingredients || [];
+        var qCraft = Math.max(0, num(row.item.qty));
+        ids.forEach(function (id, i) {
+          mergeNeed(need, id, (Number(qsArr[i]) || 0) * qCraft);
+        });
+        details.forEach(function (ing) {
+          rememberItem(ing);
+          ings[ing.id] = compactItem(ing);
+          ings[ing.id].qty = String(need[ing.id] || 0);
+        });
+        ids.forEach(function (id) {
+          if (!ings[id]) ings[id] = { id: id, name: state.adv.names[id] || ('Item #' + id), img: state.adv.imgs[id] || '', qty: String(need[id] || 0), dropMonsterIds: [] };
+        });
+      });
+      var missingNames = [];
+      Object.keys(need).forEach(function (id) {
+        if (!state.adv.names[id]) missingNames.push(Number(id));
+      });
+      return fetchItemNames(missingNames).then(function () {
+        return fetchByIds('/items', Object.keys(need).map(Number)).then(function (fullIngs) {
+          fullIngs.forEach(function (it) {
+            rememberItem(it);
+            ings[it.id] = compactItem(it);
+            ings[it.id].qty = String(need[it.id] || 0);
+          });
+          var list = Object.keys(need).map(function (id) { return ings[Number(id)] || ings[id]; }).filter(Boolean);
+          var droppable = list.filter(function (it) { return it.dropMonsterIds && it.dropMonsterIds.length; });
+          var notDropped = list.filter(function (it) { return !it.dropMonsterIds || !it.dropMonsterIds.length; });
+          return loadMonstersForItems(droppable).then(function (monsters) {
+            monsters.sort(function (a, b) {
+              return a.name.localeCompare(b.name, 'pt', { sensitivity: 'base' });
+            });
+            var recipeIds = {};
+            list.forEach(function (it) { recipeIds[it.id] = true; });
+            var wanted = {};
+            droppable.forEach(function (it) { wanted[it.id] = it.qty; });
+            planData.k = {
+              monsters: monsters,
+              wanted: wanted,
+              recipeIds: recipeIds,
+              ingredients: list,
+              notDropped: notDropped,
+              droppable: droppable
+            };
+            status.textContent = '';
+            var wrap = el('div');
+            wrap.className = 'plan-results';
+            wrap.appendChild(el('h3', { textContent: 'Ingredientes necessários' }));
+            var ulNeed = el('ul');
+            ulNeed.className = 'ing-list';
+            list.forEach(function (it) {
+              var li = el('li');
+              if (!it.dropMonsterIds || !it.dropMonsterIds.length) li.className = 'nao-drop';
+              if (it.img) {
+                var im = el('img', { src: it.img, alt: '', width: 28, height: 28, loading: 'lazy' });
+                li.appendChild(im);
+              }
+              li.appendChild(el('span', { textContent: (it.name || ('Item #' + it.id)) + ': ' + fmt(Math.max(0, num(it.qty)), 2) }));
+              ulNeed.appendChild(li);
+            });
+            wrap.appendChild(ulNeed);
+
+            if (notDropped.length) {
+              wrap.appendChild(el('h3', { textContent: 'Ingredientes não dropados de monstros' }));
+              var ulNd = el('ul');
+              ulNd.className = 'ing-list';
+              notDropped.forEach(function (it) {
+                var li = el('li');
+                li.className = 'nao-drop';
+                if (it.img) {
+                  var im = el('img', { src: it.img, alt: '', width: 28, height: 28, loading: 'lazy' });
+                  li.appendChild(im);
+                }
+                li.appendChild(el('span', { textContent: it.name || ('Item #' + it.id) }));
+                var pLab = el('label', { textContent: 'Preço' });
+                var pIn = el('input', { type: 'number', min: '0', step: 'any' });
+                pIn.setAttribute('aria-label', 'Valor unitário');
+                bindPriceInput(pIn, it.id);
+                pLab.appendChild(pIn);
+                li.appendChild(pLab);
+                ulNd.appendChild(li);
+              });
+              wrap.appendChild(ulNd);
+            }
+
+            if (monsters.length) {
+              wrap.appendChild(el('h3', { textContent: 'Monstros' }));
+              renderMonsterAccordions(wrap, monsters, wanted);
+            } else {
+              wrap.appendChild(el('p', { textContent: 'Nenhum monstro dropa os ingredientes dropáveis selecionados.' }));
+            }
+
+            var fin = el('div');
+            fin.className = 'craft-fin';
+            fin.innerHTML = '<h3>Resumo financeiro do craft</h3>' +
+              '<p>Preço de venda dos produtos: <strong class="fin-venda">0</strong> Kamas</p>' +
+              '<p>Custo dos itens não dropados: <strong class="fin-nao">0</strong> Kamas</p>' +
+              '<p>Lucro total: <strong class="fin-lucro">0</strong> Kamas</p>' +
+              '<p>Lucro extra: <strong class="fin-extra">0</strong> Kamas</p>' +
+              '<p>Lucro de craft sem drop: <strong class="fin-sem">0</strong> Kamas</p>';
+            wrap.appendChild(fin);
+            out.appendChild(wrap);
+            updatePlanNumbers('k');
+          });
+        });
+      });
+    }).catch(function (e) {
+      status.textContent = '';
+      showPlanError('k', e, calcCraft);
+    });
+  }
+
+  function updateCraftFinance() {
+    var data = planData.k;
+    if (!data) return;
+    var host = $('kResult');
+    var venda = 0;
+    state.craft.items.forEach(function (it) {
+      venda += Math.max(0, num(it.qty)) * Math.max(0, num(priceOf(it.id)));
+    });
+    var custoNao = 0;
+    (data.notDropped || []).forEach(function (it) {
+      custoNao += Math.max(0, num(it.qty)) * Math.max(0, num(priceOf(it.id)));
+    });
+    var custoDrop = 0;
+    (data.droppable || []).forEach(function (it) {
+      custoDrop += Math.max(0, num(it.qty)) * Math.max(0, num(priceOf(it.id)));
+    });
+    var lucroTotal = venda - custoNao;
+    var lucroExtra = data.lucroExtra || 0;
+    var lucroSem = venda - custoDrop - custoNao;
+    function setFin(cls, v) {
+      var n = host.querySelector('.' + cls);
+      if (n) n.textContent = fmt(v, 2);
+    }
+    setFin('fin-venda', venda);
+    setFin('fin-nao', custoNao);
+    setFin('fin-lucro', lucroTotal);
+    setFin('fin-extra', lucroExtra);
+    setFin('fin-sem', lucroSem);
+  }
+
+  function initPlans() {
+    renderPlanList('res');
+    renderPlanList('craft');
+    wireItemSearch('res');
+    wireItemSearch('craft');
+    $('rCalc').addEventListener('click', calcResources);
+    $('kCalc').addEventListener('click', calcCraft);
   }
 
   /* ---------- Recalcular tudo ---------- */
@@ -819,6 +1552,8 @@
     updateSimple();
     updateCreature();
     updateAdv();
+    updatePlanNumbers('r');
+    updatePlanNumbers('k');
   }
 
   /* ---------- Inicialização ---------- */
@@ -827,6 +1562,7 @@
   initSimple();
   initCreature();
   initAdv();
+  initPlans();
   showTab(state.tab);
   recalc();
 
