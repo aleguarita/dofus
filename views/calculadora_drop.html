@@ -206,8 +206,8 @@
       simple: { nome: '', taxa: '10', valor: '0', qtd: '1', ignorar: false },
       creature: { nome: '', items: [{ id: uid(), nome: '', taxa: '10', valor: '0' }] },
       adv: { query: '', page: 1, limit: 20, sort: 'nome', dir: 'asc', monster: null, grade: 5, prices: {}, names: {}, imgs: {} },
-      res: { items: [] },
-      craft: { items: [] }
+      res: { items: [], sel: {} },
+      craft: { items: [], sel: {} }
     };
   }
 
@@ -231,6 +231,8 @@
       if (!d.adv.imgs) d.adv.imgs = {};
       if (s.res && Array.isArray(s.res.items)) d.res.items = s.res.items;
       if (s.craft && Array.isArray(s.craft.items)) d.craft.items = s.craft.items;
+      if (s.res && s.res.sel && typeof s.res.sel === 'object') d.res.sel = s.res.sel;
+      if (s.craft && s.craft.sel && typeof s.craft.sel === 'object') d.craft.sel = s.craft.sel;
     } catch (e) { /* localStorage indisponível ou JSON inválido: usa padrões */ }
     return d;
   }
@@ -1137,17 +1139,29 @@
       var f = qtd / ex.soma;
       if (f > n) n = f;
     });
-    return has ? n : 0;
+    return has ? Math.max(0, Math.ceil(n - 1e-9)) : 0;
   }
 
-  function renderMonsterAccordions(host, monsters, wantedMap) {
+  function selMap(kind) { return kind === 'r' ? state.res.sel : state.craft.sel; }
+  function isSel(kind, id) { return !!selMap(kind)[id]; }
+
+  function renderMonsterAccordions(host, monsters, wantedMap, kind) {
     var grupo = grupoAtivo();
     monsters.forEach(function (m) {
       var n = fightsFor(wantedMap, m, grupo);
       var det = el('details');
-      det.className = 'plan-monster';
+      det.className = 'plan-monster' + (isSel(kind, m.id) ? '' : ' desmarcado');
       det.dataset.monsterId = m.id;
       var sum = el('summary');
+      var cb = el('input', { type: 'checkbox', checked: isSel(kind, m.id) });
+      cb.className = 'mob-sel';
+      cb.setAttribute('aria-label', 'Usar este monstro no resultado');
+      cb.addEventListener('change', function () {
+        if (cb.checked) selMap(kind)[m.id] = true; else delete selMap(kind)[m.id];
+        save();
+        updatePlanNumbers(kind);
+      });
+      sum.appendChild(cb);
       if (m.img) {
         var im = el('img', { src: m.img, alt: '', width: 48, height: 48, loading: 'lazy' });
         im.className = 'mob-icon';
@@ -1156,18 +1170,23 @@
       }
       var meta = el('span');
       meta.className = 'mob-meta';
-      var nEl = el('strong');
-      nEl.className = 'mob-n';
-      nEl.textContent = n > 0 ? fmt(n, 2) + 'x' : '—';
-      meta.appendChild(nEl);
-      meta.appendChild(document.createTextNode(' '));
-      var nm = el('span');
+      var nm = el('strong');
       nm.className = 'mob-name';
       nm.textContent = m.name;
       meta.appendChild(nm);
       if (m.isBoss) meta.appendChild(bossIcon());
-      meta.appendChild(el('span', { textContent: ' / Nível ' + m.level + ' / ' + m.location }));
+      meta.appendChild(el('br'));
+      meta.appendChild(document.createTextNode('Nível ' + m.level));
+      meta.appendChild(el('br'));
+      var loc = el('small');
+      loc.className = 'mob-loc';
+      loc.textContent = m.location;
+      meta.appendChild(loc);
       sum.appendChild(meta);
+      var nEl = el('strong');
+      nEl.className = 'mob-n';
+      nEl.textContent = n > 0 ? 'x' + fmt(n, 0) : '—';
+      sum.appendChild(nEl);
       det.appendChild(sum);
 
       var table = el('table');
@@ -1218,8 +1237,9 @@
       var n = fightsFor(data.wanted, m, grupo);
       var det = host.querySelector('details[data-monster-id="' + m.id + '"]');
       if (det) {
+        det.classList.toggle('desmarcado', !isSel(kind, m.id));
         var nEl = det.querySelector('.mob-n');
-        if (nEl) nEl.textContent = n > 0 ? fmt(n, 2) + 'x' : '—';
+        if (nEl) nEl.textContent = n > 0 ? 'x' + fmt(n, 0) : '—';
       }
       var lutaValor = 0, lutaExtra = 0;
       m.drops.forEach(function (d) {
@@ -1236,8 +1256,10 @@
           }
         }
       });
-      totalValor += n * lutaValor;
-      extraValor += n * lutaExtra;
+      if (isSel(kind, m.id)) {
+        totalValor += n * lutaValor;
+        extraValor += n * lutaExtra;
+      }
     });
     data.valorMedio = totalValor;
     data.lucroExtra = extraValor;
@@ -1352,7 +1374,7 @@
       status.textContent = '';
       var wrap = el('div');
       wrap.className = 'plan-results';
-      renderMonsterAccordions(wrap, monsters, planData.r.wanted);
+      renderMonsterAccordions(wrap, monsters, planData.r.wanted, 'r');
       var p = el('p');
       p.appendChild(document.createTextNode('Valor médio adquirido: '));
       var sm = el('strong');
@@ -1482,7 +1504,7 @@
 
             if (monsters.length) {
               wrap.appendChild(el('h3', { textContent: 'Monstros' }));
-              renderMonsterAccordions(wrap, monsters, wanted);
+              renderMonsterAccordions(wrap, monsters, wanted, 'k');
             } else {
               wrap.appendChild(el('p', { textContent: 'Nenhum monstro dropa os ingredientes dropáveis selecionados.' }));
             }

@@ -382,3 +382,18 @@ mark {
 .oculta {
   display: none;
 }
+/* Seleção de monstros e novo cabeçalho do resultado */
+.plan-monster .mob-sel { flex: none; align-self: center; margin: 0 0 0 0.6rem; }
+.plan-monster .mob-icon { width: auto; height: auto; aspect-ratio: 1; align-self: stretch; }
+.plan-monster .mob-meta { display: block; flex: 1 1 auto; padding: 0.4rem 0; line-height: 1.35; }
+.plan-monster .mob-loc { font-size: 0.8em; color: var(--muted); }
+.plan-monster .mob-n {
+  align-self: center;
+  margin-left: auto;
+  padding: 0 0.9rem 0 0.5rem;
+  color: var(--accent);
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+.plan-monster.desmarcado { opacity: 0.5; }
+.plan-monster.desmarcado:hover { opacity: 0.8; }
