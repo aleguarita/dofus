@@ -1,1 +1,6 @@
-/scripts_locais
+.scripts_locais
+.venv
+.static
+.vite
+.views
+node_modules
