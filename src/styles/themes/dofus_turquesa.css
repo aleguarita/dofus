@@ -1,0 +1,9 @@
+@layer temas {
+    .tema_dofus_turquesa {
+        --cor-1: hsl(186, 62%, 46%);
+        --cor-2: hsl(211, 58%, 45%);
+        --cor-3: hsl(161, 58%, 44%);
+        --cor-4: hsl(6, 58%, 48%);
+        --cor-5: hsl(276, 52%, 46%);
+    }
+}

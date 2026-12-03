@@ -1,0 +1,426 @@
+/* 
+================================================================================
+ABAS
+Formatação básica de abas
+================================================================================
+*/
+@layer base {
+    .abas {
+        background-color: var(--cor-bg, transparent);
+        container-type: inline-size;
+        container-name: abas;
+    }
+
+    .abas__nav {
+        user-select: none;
+        display: flex;
+        flex-flow: row wrap;
+        align-items: baseline;
+        justify-content: flex-start;
+        gap: var(--gap, 0);
+    }
+
+    .abas__item {
+        padding: var(--pd, .5em 1em);
+        background-color: var(--cor-bg, var(--cor-base));
+        color: var(--cor-txt, var(--cor-secundaria));
+        border: var(--borda, 0);
+        cursor: pointer;
+
+        &.ativo {
+            transition: var(--transicao, .5s ease-in-out 0s);
+            transition-property: background, color, border;
+        }
+    }
+
+    .abas__conteudo {
+        border: var(--borda, 0);
+        background-color: var(--cor-bg, var(--cor-secundaria));
+        padding: var(--pd, .5rem 1rem);
+
+        &:not(&.ativo) {
+            display: none;
+        }
+    }
+}
+/* 
+================================================================================
+ACORDEÃO (accordion)
+Formatação básica de acordeão
+================================================================================
+*/
+@layer base {
+    .acordeao {
+        container-type: inline-size;
+        container-name: acordeao;
+
+        overflow: hidden;
+        margin-block: var(--mg, 1rem);
+        border: var(--borda, 1px solid);
+        border-radius: var(--rd, 0);
+        box-shadow: var(--sombra, none);
+        background-color: var(--cor-fundo, light-dark(white, black));
+
+        summary {
+            user-select: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            padding: var(--pd, .5em);
+
+            &::marker { display: none; }
+            
+        }
+
+        &::details-content {
+            block-size: 0;
+            transition:
+                block-size var(--transicao),
+                content-visibility 1s;
+            transition-behavior: allow-discrete;
+        }
+        
+
+        &[open]::details-content {
+            block-size: auto;
+        }
+
+        .ico, &:not(:has(summary .ico)) summary::before {
+            display: inline-flex;
+            align-items: center;
+            padding-inline: var(--pd);
+            align-items: center;
+            font-size: var(--tamanho-ico, 1.25em);
+            transition: var(--transicao);
+        }
+
+        /* configuração para ícone automático */
+        &:not(:has(summary .ico)) {        
+            summary {
+                &::before {
+                    content: var(--simbolo, 'add_circle');
+                    font-family: 'Icones';
+                }
+            }
+        }
+    }
+}
+/* 
+================================================================================
+AVISO
+Formatação básica de avisos
+================================================================================
+*/
+@layer base {
+    .aviso {
+        margin-block: var(--line-height);
+        padding: var(--pd);
+
+        color: light-dark(
+            hsl(from var(--cor-base) h s calc(l * .5)),
+            hsl(from var(--cor-base) h s calc(l * 1.5))
+        );
+        background-color: light-dark(
+            hsl(from var(--cor-base) h s calc(l * 1.5) / .25),
+            hsl(from var(--cor-base) h s calc(l * 0.5) / .25)
+        );
+        border: var(--borda);
+        border-radius: var(--rd);
+        box-shadow: var(--sombra);
+
+        
+        &:has(.aviso__titulo) {
+            overflow: hidden;
+        }
+    }
+    .aviso__titulo {
+        margin: calc(var(--pd) * -1);
+        margin-bottom: var(--pd);
+        padding: var(--pd);
+        display: flex;
+        align-items: center;
+
+        background-color: light-dark(
+            hsl(from var(--cor-base) h s calc(l * .5)),
+            hsl(from var(--cor-base) h s calc(l * 1.5))
+        );
+        color: light-dark(
+            hsl(from var(--cor-base) h s calc(l * 1.75)),
+            hsl(from var(--cor-base) h s calc(l * 0.25))
+        );
+
+        .ico {
+            margin-right: 1em;
+        }
+    }
+}
+/* 
+================================================================================
+BOTÕES
+Formatação básica dos botões
+================================================================================
+*/
+@layer base {
+    .bt {
+        appearance: none;
+        cursor: pointer;
+        display: inline-block;
+        font: inherit;
+        text-decoration: none;
+        line-height: var(--line-height);
+        background: none;
+        align-content: center;
+        text-align: center;
+
+        border: var(--borda, none);
+        border-radius: var(--rd, 0);        
+        color: var(--cor-txt);
+        font-size: var(--txt);
+        padding: var(--pd, .3em);
+        background-color: var(--cor-bg);
+        transition: initial;
+        box-shadow: var(--sombra);
+        
+        &:disabled, &[disabled] {
+            opacity: .5;
+            cursor: not-allowed;
+            background-color: hsl(from var(--cor-bg) h calc(s * .75) calc(l * .75));
+        }
+    }
+}
+/* 
+================================================================================
+FORMULÁRIOS
+Formatação básica dos formulários
+================================================================================
+*/
+@layer base {
+    /* O containter de todo o formulário */
+    .formulario {
+        container-type: inline-size;
+        container-name: formulario;
+        display: grid;
+        column-gap: var(--gap, .5rem);
+        row-gap: 0;
+        /* cria um sistema de grids responsivo */
+        grid-template-columns: var(--colunas, repeat(auto-fit, minmax(min(100%, 15rem), 1fr)));
+    }
+
+    /* o campo é composto de label; input (ou select, textarea) e o texto do erro (opcional) */
+    .campo,
+    .opcao {
+        display: grid;
+        margin: 0;
+        grid-column-end: initial;
+    }
+    
+    .campo {
+        grid-template-rows: subgrid;
+        grid-row: span 3;
+        margin-bottom: calc(var(--gap, .5rem) * 2);
+        color: var(--cor-txt);
+
+        &:has(> :where([type="checkbox"], [type="radio"])) {
+            input, label {
+                grid-row: 2 / 2;
+            }
+        }
+
+        label {
+            display: inline-flex;
+            align-items: center;
+        }
+
+        /* esconde o .campo__erro no estado padrão */
+        &:not(:is(.campo--invalido)) {
+            .campo__erro {
+                display: none;
+            }
+        }
+    }
+
+    .campo:has(> :where([type="checkbox"], [type="radio"])),
+    .opcao {
+        grid-template-columns: calc(1em + .5ch) auto;
+        align-items: center;
+    }
+
+    /* com autocomplete */
+    /* TODO: anchor-position: mudar para isso quando todos os navegadores aceitarem */
+    .campo:has(.autocomplete) {
+        position: relative;
+
+        &:focus-within:has(.autocomplete:not(:empty)) {
+            .autocomplete {
+                display: initial;
+            }
+            .campo__erro {
+                opacity: 0;
+            }
+        }
+    }
+
+    .autocomplete {
+        position: absolute;
+        overflow: auto;
+        display: none;
+        bottom: 0;
+        transform: translateY(100%);
+        /* hack para a largura ficar do mesmo tamanho do container */
+        width: calc(100% - .1em);
+    }
+
+    .autocomplete__item {
+        display: block;
+        cursor: pointer;
+    }
+
+
+    /* campo de opções */
+    .opcoes {
+        display: flex;
+        gap: var(--gap, .5rem);
+    }
+
+
+}
+/* 
+================================================================================
+ÍCONE
+Formatação básica dos ícones
+================================================================================
+*/
+
+@layer base {
+    .ico {
+        font-family: 'Icones';
+        font-weight: normal;
+        font-style: normal;
+        font-size: var(--tamanho, max(24px, 1em));
+        line-height: var(--line-height);
+        letter-spacing: normal;
+        text-transform: none;
+        display: inline-flex;
+        white-space: nowrap;
+        word-wrap: normal;
+        direction: ltr;
+        vertical-align: var(--v-align, bottom);
+        -webkit-font-smoothing: antialiased;
+    
+        font-variation-settings:
+        'FILL' var(--ico-fill, 0),
+        'wght' var(--weight, 400),
+        'GRAD' var(--ico-grad, 0),
+        'opsz' var(--ico-opsz, 24);
+    }
+}
+/* 
+================================================================================
+MENU
+Formatação básica do menu
+================================================================================
+*/
+@layer base {
+    .menu {
+        display: flex;
+        gap: var(--gap, .5rem);
+        flex-flow: column;
+        user-select: none; /* impede que o texto seja selecionado */
+        container-type: inline-size;
+        container-name: menu;
+    }
+    
+    .menu--horizontal {
+        flex-flow: row wrap;
+        align-items: baseline;
+        justify-content: flex-start;
+    }
+
+    .menu__link {
+        --cor-visitado: var(--cor-link);
+        transition: var(--transicao, .5s ease-in-out 0s);
+        transition-property: background, border, color;
+        background-color: var(--cor-bg, var(--cor-1));
+        padding: var(--pd, .5em);
+        text-decoration: none;
+        border-radius: var(--rd, 0);
+        box-shadow: var(--sombra);
+    }
+
+    .menu__titulo {
+        background-color: var(--cor-bg, var(--cor-1));
+        color: var(--cor-txt, initial);
+        padding: var(--pd, .5em);
+        margin: var(--mg, 1rem 0 0);
+    }
+}
+/* 
+================================================================================
+TABELA
+Formatação básica de tabela
+================================================================================
+*/
+@layer base {
+    .tabela {
+        background-color: var(--cor-bg, transparent);
+        border-radius: var(--rd, 0);
+        overflow: auto;
+
+        /* REGIÕES DA TABELA */
+        & thead {
+            font-size: var(--txt, 1em);
+        }
+        & tbody {
+            font-size: var(--txt, 1em);
+        }
+        & tfoot {
+            font-size: var(--txt, 1em);
+        }
+
+        /* LINHAS E CÉLULAS */
+        :where(tr, th) {
+            background-color: var(--cor-bg, transparent);
+        }
+
+        th {
+            position: sticky;
+            top: 0;
+            left: 0;
+        }
+
+        td, th {
+            padding: var(--pd, 0);
+            border: var(--borda, 1px solid currentColor);
+            border-inline-width: var(--borda-vertical, 1px);
+            border-block-width: var(--borda-horizontal, 0);
+            border-color: var(--cor-borda);
+            color: var(--cor-txt);
+            
+            width: attr(data-largura px, auto);
+            min-width: attr(data-largura-min px, auto);
+            max-width: attr(data-largura px, auto);
+        }
+
+        /* CÉLULAS COM APENAS UM LINK OU ITEM DE FORMULÁRIO */
+        td:has(:is(a, input, select):only-child) {
+            padding: 0;
+
+            & > * {
+                display: block;
+                padding: var(--pd, 0);
+                height: 100%;
+                width: 100%;
+            }
+            
+            & a {
+                text-decoration: none;
+            }
+
+            & input, select {
+                border: 0;
+            }
+        }
+
+    }
+
+}

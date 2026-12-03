@@ -1,0 +1,141 @@
+/*
+================================================================================
+Arquivo principal do sistema utilizando Guaraná
+Se for o usar o estilo-min.css, altere tudo aqui e execute o comando:
+python -m guaraná min
+Se estiver trabalhando com Flask o arquivo rodar.py já inclui o comando acima
+--------------------------------------------------------------------------------
+Criado nesse sistema em: 26/11/2026
+Versão do Guaraná neste arquivo: 1.0.0
+================================================================================
+*/
+/* LAYERS */
+@layer reset, base, utils, layout, temas, views;
+
+/* IMPORTS */
+@import url('https://fonts.googleapis.com/css2?family=Neuton:ital,wght@0,200;0,300;0,400;0,700;0,800;1,400&display=swap');
+@import './base/_ico_rounded.css';
+@import './base/propriedades.css';
+@import './base/reset.css';
+@import './base/base_de_componentes.css';
+
+/* PROPRIEDADES PERSONALIZADAS */
+/* Paleta */
+@property --cor-1 {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: hsl(136, 58%, 42%);
+}
+@property --cor-2 {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: hsl(161, 56%, 40%);
+}
+@property --cor-3 {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: hsl(111, 55%, 40%);
+}
+@property --cor-4 {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: hsl(316, 52%, 46%);
+}
+@property --cor-5 {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: hsl(226, 48%, 44%);
+}
+
+/* Elementos genéricos para formatação */
+@property --mg-i { /* margem horizontal, inline */
+    syntax: "*";
+    inherits: true;
+    initial-value: auto;
+}
+@property --mg-b { /* margin vertical, bloco */
+    syntax: "*";
+    inherits: true;
+    initial-value: 0;
+}
+@property --mg { /* margem total */
+    syntax: "*";
+    inherits: true;
+    initial-value: 1rem auto;
+}
+
+@property --rd { /* para uso em border-radius */
+    syntax: "*";
+    inherits: true;
+    initial-value: 0;
+}
+@property --sombra {
+    syntax: "*";
+    inherits: true;
+    initial-value: 2px 2px 0 hsl(0 0% 0% / .1);
+}
+@property --transicao { /* sem determinar qual a propriedade */
+    syntax: "*";
+    inherits: true;
+    initial-value: .5s ease-in-out 0s;
+}
+
+
+/* modo de cor, por padrão usa tanto o claro e escuro */
+@property --modo {
+    syntax: "*";
+    inherits: true;
+    initial-value: light dark;
+}
+
+@layer base {
+    
+}
+
+@layer layout {
+    :root {
+        --cor-txt: light-dark(hsl(0 0% 3%), hsl(0 0% 97%));
+        --cor-bg: light-dark(hsl(0 0% 97%), hsl(0 0% 3%));
+
+        --cor-link: var(--cor-3);
+        --cor-hover: hsl(from var(--cor-link) h s calc(l * 1.35));
+        --cor-visitado: var(--cor-link);
+        --cor-titulo: var(--cor-1);
+
+        --fonte: var(--sans);
+    
+        color-scheme: var(--modo);
+
+    }
+
+    [class^="tema"] {
+        --cor-link: var(--cor-3);
+        --cor-hover: hsl(from var(--cor-link) h s calc(l * 1.35));
+        --cor-visitado: var(--cor-link);
+        --cor-titulo: var(--cor-1);
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+        --fonte: "Neuton", serif;
+        --peso: 700;
+        font-family: var(--fonte);
+        font-weight: var(--peso);
+    }
+
+    /* TEMAS */
+    /* temas claro e escuro são para dar opção pro usuário não usar o modo do navegador */
+    .tema_light {
+        --modo: light;
+    }
+
+    .tema_dark {
+        --modo: dark;
+    }
+
+}
+
+/* importar components */
+/* importar layout */
+/* importar pages */
+/* importar temas */
+

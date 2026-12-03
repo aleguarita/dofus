@@ -1,0 +1,40 @@
+/* 
+PROPRIEDADES PERSONALIZADAS BASE
+--------------------------------------------------------------------------------
+ */
+@property --cor-erro {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: hsl(358 85% 52%);
+}
+@property --cor-ok {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: hsl(128 52% 47%);
+}
+@property --cor-alerta {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: hsl(44 95% 47%);
+}
+
+@property --sans {
+    syntax: "<custom-ident>#";
+    inherits: true;
+    initial-value: Helvetica, Arial, sans-serif;
+}
+@property --serif {
+    syntax: "<custom-ident>#";
+    inherits: true;
+    initial-value: Times, Georgia, serif;
+}
+@property --tema {
+    syntax: "<string>";
+    inherits: true;
+    initial-value: "padrão";
+}
+@property --line-height {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: calc(1em + 0.5rem);
+}

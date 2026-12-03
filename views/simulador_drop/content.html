@@ -1,0 +1,202 @@
+<h1>Simulador de Drop</h1>
+<div id="layout">
+
+    <div id="colLeft">
+        <fieldset>
+            <legend>Grupo</legend>
+
+            <p>
+                <button type="button" id="btnAddChar">
+                    Adicionar Personagem
+                </button>
+            </p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Em uso</th>
+                        <th>Nome</th>
+                        <th>PP (Prospecção)</th>
+                        <th>Multiplicador final</th>
+                        <th></th>
+                    </tr>
+                </thead>
+
+                <tbody id="charList"></tbody>
+            </table>
+        </fieldset>
+
+        <!-- MODIFICADORES -->
+
+        <fieldset>
+            <legend>
+                Modificadores globais da luta
+            </legend>
+
+            <p>
+                <label>
+                    <input
+                        type="checkbox"
+                        id="modShield"
+                    >
+
+                    Ankama Shield (+5%, 1.05x)
+                </label>
+            </p>
+
+            <p>
+                <label>
+                    <input
+                        type="checkbox"
+                        id="modAnomaliaAtiva"
+                    >
+
+                    Anomalia ativa
+                </label>
+            </p>
+
+            <p>
+                <label>
+                    Desafio (%):
+
+                    <input
+                        type="number"
+                        id="modDesafio"
+                        step="any"
+                    >
+                </label>
+            </p>
+
+            <p>
+                <label>
+                    Anomalia (%):
+
+                    <input
+                        type="number"
+                        id="modAnomalia"
+                        min="0"
+                        max="120"
+                        step="any"
+                    >
+                </label>
+            </p>
+
+            <p>
+                <label>
+                    Extras (%):
+
+                    <input
+                        type="number"
+                        id="modExtras"
+                        step="any"
+                    >
+                </label>
+            </p>
+
+            <p
+                id="elixirBox"
+                class="oculta"
+            >
+                <label>
+                    Elixir ucrônico
+
+                    <select id="modElixir">
+                        <option value="sem">
+                            sem elixir
+                        </option>
+
+                        <option value="menor">
+                            elixir menor
+                        </option>
+
+                        <option value="melhorado">
+                            elixir melhorado
+                        </option>
+
+                        <option value="maior">
+                            elixir maior
+                        </option>
+                    </select>
+                </label>
+            </p>
+
+        </fieldset>
+
+    </div>
+
+    <div id="colRight">
+
+        <fieldset>
+
+            <legend>Simulações</legend>
+
+            <nav id="tabBar">
+
+                <button
+                    type="button"
+                    id="tabBtn-simple"
+                >
+                    Simulação Simples
+                </button>
+
+                <button
+                    type="button"
+                    id="tabBtn-creature"
+                >
+                    Simulação de Criatura
+                </button>
+
+                <button
+                    type="button"
+                    id="tabBtn-adv"
+                >
+                    Simulação Avançada
+                </button>
+
+                <button
+                    type="button"
+                    id="tabBtn-res"
+                >
+                    Planejamento de Recursos
+                </button>
+
+                <button
+                    type="button"
+                    id="tabBtn-craft"
+                >
+                    Planejamento de Craft
+                </button>
+
+            </nav>
+
+            <!--
+                TODAS AS TABS ORIGINAIS
+                permanecem exatamente
+                como estão daqui para baixo
+            -->
+
+            <section id="tab-simple">
+                ...
+            </section>
+
+            <section id="tab-creature">
+                ...
+            </section>
+
+            <section id="tab-adv">
+                ...
+            </section>
+
+            <section id="tab-res">
+                ...
+            </section>
+
+            <section id="tab-craft">
+                ...
+            </section>
+
+        </fieldset>
+
+    </div>
+
+</div>

@@ -1,0 +1,9 @@
+@layer temas {
+    .tema_dofus_marfim {
+        --cor-1: hsl(42, 28%, 72%);
+        --cor-2: hsl(67, 34%, 64%);
+        --cor-3: hsl(17, 34%, 68%);
+        --cor-4: hsl(222, 42%, 46%);
+        --cor-5: hsl(192, 38%, 52%);
+    }
+}

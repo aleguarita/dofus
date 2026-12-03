@@ -1,0 +1,9 @@
+@layer temas {
+    .tema_dofus_ebano {
+        --cor-1: hsl(274, 32%, 18%);
+        --cor-2: hsl(299, 38%, 24%);
+        --cor-3: hsl(249, 38%, 22%);
+        --cor-4: hsl(94, 42%, 42%);
+        --cor-5: hsl(4, 48%, 44%);
+    }
+}

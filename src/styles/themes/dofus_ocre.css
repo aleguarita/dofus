@@ -1,0 +1,9 @@
+@layer temas {
+    .tema_dofus_ocre {
+        --cor-1: hsl(44, 72%, 48%);
+        --cor-2: hsl(69, 66%, 46%);
+        --cor-3: hsl(19, 68%, 48%);
+        --cor-4: hsl(224, 58%, 46%);
+        --cor-5: hsl(274, 50%, 46%);
+    }
+}

@@ -1,0 +1,9 @@
+@layer temas {
+    .tema_dofus_purpura {
+        --cor-1: hsl(10, 72%, 48%);
+        --cor-2: hsl(35, 74%, 50%);
+        --cor-3: hsl(345, 68%, 50%);
+        --cor-4: hsl(190, 58%, 45%);
+        --cor-5: hsl(55, 82%, 52%);
+    }
+}
