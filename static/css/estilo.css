@@ -13,6 +13,7 @@ Versão do Guaraná neste arquivo: 1.0.0
 @layer reset, base, utils, layout, views;
 
 /* IMPORTS */
+@import url('https://fonts.googleapis.com/css2?family=Neuton:ital,wght@0,200;0,300;0,400;0,700;0,800;1,400&display=swap');
 @import url(_ico_rounded.css); /* estilo do ícone, troque pelo estilo desejado */
 @import url(_guarana_base.css);
 
@@ -21,17 +22,27 @@ Versão do Guaraná neste arquivo: 1.0.0
 @property --cor-1 {
     syntax: "<color>";
     inherits: true;
-    initial-value: hsl(213, 74%, 29%);
+    initial-value: hsl(136, 58%, 42%);
 }
 @property --cor-2 {
     syntax: "<color>";
     inherits: true;
-    initial-value: hsl(258, 32%, 55%);
+    initial-value: hsl(161, 56%, 40%);
 }
 @property --cor-3 {
     syntax: "<color>";
     inherits: true;
-    initial-value: hsl(46 42% 49%);
+    initial-value: hsl(111, 55%, 40%);
+}
+@property --cor-4 {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: hsl(316, 52%, 46%);
+}
+@property --cor-5 {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: hsl(226, 48%, 44%);
 }
 
 /* Elementos genéricos para formatação */
@@ -75,7 +86,10 @@ Versão do Guaraná neste arquivo: 1.0.0
     initial-value: light dark;
 }
 
-/* root */
+@layer base {
+    
+}
+
 @layer layout {
     :root {
         --cor-txt: light-dark(hsl(0 0% 3%), hsl(0 0% 97%));
@@ -89,11 +103,19 @@ Versão do Guaraná neste arquivo: 1.0.0
         --fonte: var(--sans);
     
         color-scheme: var(--modo);
+
     }
 
-    h1,h2,h3,h4,h5,h6 {
-        --fonte: "Grenze", serif;
-        --peso: 900;
+    [class^="tema"] {
+        --cor-link: var(--cor-3);
+        --cor-hover: hsl(from var(--cor-link) h s calc(l * 1.35));
+        --cor-visitado: var(--cor-link);
+        --cor-titulo: var(--cor-1);
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+        --fonte: "Neuton", serif;
+        --peso: 700;
         font-family: var(--fonte);
         font-weight: var(--peso);
     }
@@ -120,6 +142,54 @@ Versão do Guaraná neste arquivo: 1.0.0
         --cor-bg: hsl(0 0% 0%);
         --cor-hover: hsl(from var(--cor-base) calc(h + 175) s l);
 
+    }
+
+    .tema_dofus_esmeralda {
+        --cor-1: hsl(136, 58%, 42%);
+        --cor-2: hsl(161, 56%, 40%);
+        --cor-3: hsl(111, 55%, 40%);
+        --cor-4: hsl(316, 52%, 46%);
+        --cor-5: hsl(226, 48%, 44%);
+    }
+
+    .tema_dofus_marfim {
+        --cor-1: hsl(42, 28%, 72%);
+        --cor-2: hsl(67, 34%, 64%);
+        --cor-3: hsl(17, 34%, 68%);
+        --cor-4: hsl(222, 42%, 46%);
+        --cor-5: hsl(192, 38%, 52%);
+    }
+
+    .tema_dofus_purpura {
+        --cor-1: hsl(10, 72%, 48%);
+        --cor-2: hsl(35, 74%, 50%);
+        --cor-3: hsl(345, 68%, 50%);
+        --cor-4: hsl(190, 58%, 45%);
+        --cor-5: hsl(55, 82%, 52%);
+    }
+
+    .tema_dofus_turquesa {
+        --cor-1: hsl(186, 62%, 46%);
+        --cor-2: hsl(211, 58%, 45%);
+        --cor-3: hsl(161, 58%, 44%);
+        --cor-4: hsl(6, 58%, 48%);
+        --cor-5: hsl(276, 52%, 46%);
+    }
+
+    .tema_dofus_ebano {
+        --cor-1: hsl(274, 32%, 18%);
+        --cor-2: hsl(299, 38%, 24%);
+        --cor-3: hsl(249, 38%, 22%);
+        --cor-4: hsl(94, 42%, 42%);
+        --cor-5: hsl(4, 48%, 44%);
+    }
+
+    .tema_dofus_ocre {
+        --cor-1: hsl(44, 72%, 48%);
+        --cor-2: hsl(69, 66%, 46%);
+        --cor-3: hsl(19, 68%, 48%);
+        --cor-4: hsl(224, 58%, 46%);
+        --cor-5: hsl(274, 50%, 46%);
     }
 }
 
